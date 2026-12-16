@@ -1,59 +1,98 @@
-# Guitar Transcription Toolkit
+# Guitar Transcript Tools
 
-ギター音源の耳コピに使うAIエージェント向けスキルと、汎用の音響解析CLIです。対象楽曲・録音・採譜結果は同梱していません。
+**Evidence-based guitar transcription for AI agents and musicians.**
 
-## AIエージェントで利用
+An agent skill and a lightweight Python CLI that help you transcribe guitar stems, compare tunings and find playable fret positions. The analyzer turns an audio clip into inspectable CSV evidence instead of claiming to produce a finished tab automatically.
 
-展開先の `.agents/skills/guitar-transcription/` をスキルとして利用します。既存プロジェクトへコピーする場合はフォルダ全体をコピーしてください。
+[日本語](README.ja.md) · [Agent skill](.agents/skills/guitar-transcription/SKILL.md) · [Analysis guide (Japanese)](.agents/skills/guitar-transcription/references/analysis.md)
 
-依頼例：
+## What it does
 
-> $guitar-transcription を使って、添付したギターの音源から最初のリフを採譜してください。音源基準の秒数、パート分け、調弦、運指、確信度を示し、再現音で照合してください。
+- Finds attack candidates and rhythmic periodicity to help establish a tempo and grid.
+- Estimates spectral peaks, scientific pitch names, cents, levels, stereo balance and phase.
+- Checks candidate fundamentals and harmonics to help distinguish notes from overtones.
+- Lists string/fret positions for standard 6- and 7-string guitars, alternate tunings and custom tunings.
+- Provides an agent workflow for listening, separating musical parts conceptually, checking fingerings and validating a transcription.
 
-- [スキル](.agents/skills/guitar-transcription/SKILL.md)
-- [解析ガイド](.agents/skills/guitar-transcription/references/analysis.md)
+The analyzer runs locally. It does **not** upload audio, bundle a recording, separate a full mix into stems, automatically determine the exact notes or generate a finished Guitar Pro/PDF tab. Use the results alongside listening and musical judgment.
 
-## CLIの使い方
+## Quick start
 
-Python 3.10以上、NumPy、SciPyが必要です。補助的な変換・試聴にはFFmpegを利用できます。
+Requires Python 3.10+ and NumPy/SciPy. FFmpeg is optional for converting audio and slow playback.
 
-```bash
+```sh
+git clone https://github.com/inculia/guitar-transcript-tools.git
+cd guitar-transcript-tools
 python -m pip install -r requirements.txt
+```
+
+For isolation, create and activate a Python virtual environment before installing dependencies.
+
+Analyze a mono or stereo WAV (at least 8 kHz):
+
+```sh
 python .agents/skills/guitar-transcription/scripts/analyze.py guitar.wav --start 0 --end 30 -o work/rough
 ```
 
-入力はモノラルまたはステレオのWAVファイル（8 kHz以上）です。MP3等は必要に応じて手元でWAVへ変換してください。
+If the recording is in another format, convert it locally first, for example:
 
-```bash
+```sh
 ffmpeg -i input.mp3 guitar.wav
 ```
 
-任意の音高・テンポ・調弦を仮定した検証もできます。
+### Try without a recording
 
-```bash
+Generate an original, synthetic test signal and analyze it; no song or sample is required:
+
+```sh
+python examples/generate_demo.py -o work/demo.wav
+python .agents/skills/guitar-transcription/scripts/analyze.py work/demo.wav --bpm 120 --beats 4 --split 2 --notes E2 G3 -o work/demo-analysis
+```
+
+The demo contains alternating E2 and G3 tone bursts, not a guitar performance. The script creates it on your computer and has no external inputs.
+
+## Output
+
+| CSV | Contents |
+| --- | --- |
+| `attacks.csv` | Attack times, flux and distance from the proposed grid |
+| `periods.csv` | Candidate periods and pulse rates |
+| `peaks.csv` | Frequency, nearest pitch, cents, level, stereo balance and phase |
+| `harmonics.csv` | Matches for the harmonics of pitches specified with `--notes` |
+| `positions.csv` | Possible string/fret positions for the specified pitches and tunings |
+
+All five CSVs are written to the output directory; existing CSVs with those names are replaced. Results for harmonic and fret-position checks are populated when you specify pitches with `--notes`.
+
+To test a proposed grid and add a custom tuning (low string to high string):
+
+```sh
 python .agents/skills/guitar-transcription/scripts/analyze.py guitar.wav --start 0 --end 10 --bpm 120 --beats 4 --split 4 --notes E2 G3 B3 --tuning D2,A2,D3,G3,B3,E4 -o work/detail
 ```
 
-テンポ等の数値は説明用の仮定です。対象音源に応じて調整してください。
+120 BPM and 4/4 are illustrative assumptions. Choose a grid that fits your own recording, and use `--help` for the other options. Phase, pitch and tempo candidates are evidence, not definitive assignments to individual instruments.
 
-### 出力
+## Use with an AI coding agent
 
-- `attacks.csv` — アタック候補とグリッドからのずれ
-- `periods.csv` — 周期・テンポ候補
-- `peaks.csv` — 周波数・推定音名・音量・左右差・位相差
-- `harmonics.csv` — 指定音の倍音候補
-- `positions.csv` — 指定音の調弦別の弦・フレット候補
+In a compatible agent environment, open this repository or copy the entire `.agents/skills/guitar-transcription/` directory into the agent's skill location. The exact discovery mechanism depends on the agent; you can also point it directly to the SKILL.md file.
 
-解析ツールは候補や数値を出力するもので、音符、パート、拍子、運指を自動で確定するものではありません。原音との聴き比べが必要です。楽曲別の譜面生成・練習用音源合成・プレーヤー実装は含めていません。
+Example prompt:
 
-## テスト
+> Use the guitar-transcription skill to transcribe the first riff from my attached guitar stem. Record source timestamps, separate the musical parts where possible, compare standard 6-string and alternative tunings, document uncertainty, and validate against the source when audio listening is available.
 
-```bash
+The bundled skill and detailed analysis guide are currently written in Japanese. The CLI, this README and its command examples are available in English.
+
+## Tests
+
+```sh
 python .agents/skills/guitar-transcription/scripts/test_analyze.py
 ```
 
-合成信号を使うため、原音は不要です。
+Tests use synthetic signals only, including mono, silence, stereo phase cancellation and fingering candidates.
 
-## 出典と変更点
+## Privacy and sharing
 
-`akio9/guitar-demo` の main ブランチから汎用スキルと解析CLI・テストを抽出。解析ガイド内の楽曲固有の数値を汎用の例に置換し、このREADMEと依存関係リストを追加しました。解析コードとテストは元のままです。
+Only analyze recordings you're authorized to use. The analyzer itself writes numeric/text evidence and never creates an audio excerpt or makes a network request. If you use it through an AI service, its handling of uploaded audio depends on that service. Keep original audio, generated WAVs, score data and private analysis output out of public commits.
+
+## License
+
+[MIT](LICENSE)

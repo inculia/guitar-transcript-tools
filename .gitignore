@@ -28,3 +28,17 @@ __pycache__/
 .ruff_cache/
 node_modules/
 .DS_Store
+
+# User-generated recordings, scores and analysis artifacts
+*.aif
+*.aac
+*.opus
+*.wma
+*.mid
+*.midi
+*.gp
+*.gp3
+*.gp4
+*.gp5
+*.gpx
+*.csv
