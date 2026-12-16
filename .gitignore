@@ -1,0 +1,30 @@
+# Recordings and local analysis work
+*.wav
+*.WAV
+*.aiff
+*.flac
+*.m4a
+*.ogg
+*.mp4
+*.mov
+*.zip
+*.tar
+*.tar.gz
+*.npz
+*.mp3
+work/
+recordings/
+media/
+build/
+dist/
+
+# Machine-specific files
+.venv/
+.env
+.env.*
+*.py[cod]
+__pycache__/
+.pytest_cache/
+.ruff_cache/
+node_modules/
+.DS_Store
